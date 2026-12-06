@@ -41,7 +41,7 @@ static void hk_presentDrawable(id self, SEL _cmd, id<MTLDrawable> drawable) {
     }
 
     if (g_ImGuiInitialized && drawable != nil) {
-        CAMetalDrawable* metalDrawable = (CAMetalDrawable*)drawable;
+        id<CAMetalDrawable> metalDrawable = (id<CAMetalDrawable>)drawable;
         id<MTLTexture> texture = [metalDrawable texture];
 
         if (texture != nil) {
@@ -56,23 +56,23 @@ static void hk_presentDrawable(id self, SEL _cmd, id<MTLDrawable> drawable) {
             passDesc.colorAttachments[0].loadAction = MTLLoadActionLoad;
             passDesc.colorAttachments[0].storeAction = MTLStoreActionStore;
 
-            id<MTLCommandEncoder> encoder = [cmdBuf renderCommandEncoderWithDescriptor:passDesc];
-            ImGui_ImplMetal_NewFrame(passDesc);
-            ImGui::NewFrame();
+            id<MTLRenderCommandEncoder> encoder = [cmdBuf renderCommandEncoderWithDescriptor:passDesc];
+            if (encoder != nil) {
+                ImGui_ImplMetal_NewFrame(passDesc);
+                ImGui::NewFrame();
 
-            uintptr_t base = GetUnityFrameworkBase();
-            if (base) {
-                EnsureEspReady(base);
-                Matrix4x4 vp = GetCurrentViewProj(base);
-                RenderWallhack(base, w, h, vp);
+                uintptr_t base = GetUnityFrameworkBase();
+                if (base) {
+                    EnsureEspReady(base);
+                    Matrix4x4 vp = GetCurrentViewProj(base);
+                    RenderWallhack(base, w, h, vp);
+                    g_EspEngine.DrawEspOverlay(true, true);
+                }
 
-                // Отрисовка рамок и дебаг-окошка по костям/камере из EspCalc.h
-                g_EspEngine.DrawEspOverlay(true, true);
+                ImGui::Render();
+                ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), cmdBuf, encoder);
+                [encoder endEncoding];
             }
-
-            ImGui::Render();
-            ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), cmdBuf, encoder);
-            [encoder endEncoding];
         }
     }
 
