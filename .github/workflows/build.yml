@@ -1,0 +1,24 @@
+name: Build iOS dylib
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build so2_cheat.dylib
+        run: |
+          make -j4
+          ls -la so2_cheat.dylib
+
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: so2-cheat-dylib
+          path: so2_cheat.dylib
